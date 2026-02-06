@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DASYCAUS — Dynamic Asymmetric Causality Tests in Python</title>
+  <meta name="description" content="A Python library for Dynamic Asymmetric and Symmetric Causality Tests based on Hatemi-J (2012, 2021) methodology.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ========== HEADER ========== -->
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="logo-mark">DC</div>
+      <span>DASYCAUS</span>
+    </a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<!-- ========== HERO ========== -->
+<section class="hero">
+  <div class="version-badge">v 1.0.1 — GAUSS-compatible</div>
+  <h1>Dynamic Asymmetric<br><span class="accent">Causality Tests</span></h1>
+  <p class="subtitle">
+    A Python library for conducting static &amp; dynamic, symmetric &amp; asymmetric 
+    Granger causality tests with bootstrap inference. Based on the Hatemi-J (2012, 2021) methodology.
+  </p>
+  <div class="cta-row">
+    <a href="getting-started.html" class="btn btn-primary">Get Started →</a>
+    <a href="api-reference.html" class="btn btn-outline">API Reference</a>
+    <div class="install-cmd" data-cmd="pip install dasycaus">
+      <span>pip install dasycaus</span>
+      <span class="copy-icon">📋</span>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FEATURES ========== -->
+<main class="page-body">
+
+  <h2 class="mt-0" style="border:none; text-align:center; font-size:1.4rem;">What DASYCAUS Provides</h2>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="icon">⚖️</div>
+      <h3>Symmetric Causality</h3>
+      <p>Traditional Granger causality tests enhanced with leverage-adjusted bootstrap critical values for robust inference.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">↕️</div>
+      <h3>Asymmetric Causality</h3>
+      <p>Separate positive and negative shocks to test whether increases and decreases in a variable have different causal effects.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📈</div>
+      <h3>Dynamic Testing</h3>
+      <p>Time-varying causality analysis using recursive or rolling subsamples to capture evolving relationships.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔬</div>
+      <h3>GAUSS-Compatible</h3>
+      <p>Corrected implementation verified against the original GAUSS code (DASCT01) to ensure numerical fidelity.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🧪</div>
+      <h3>Diagnostic Suite</h3>
+      <p>Built-in Doornik-Hansen normality, multivariate ARCH, and autocorrelation tests for VAR residual validation.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📊</div>
+      <h3>Lag Selection</h3>
+      <p>Five information criteria (AIC, AICc, SBC, HQC, HJC) with the Hatemi-J criterion for optimal lag selection.</p>
+    </div>
+  </div>
+
+  <!-- Quick example -->
+  <h2>Quick Example</h2>
+  <div class="code-header"><span>Python</span></div>
+  <pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> dasycaus <span class="kw">import</span> asymmetric_causality_test
+
+<span class="cm"># Load your bivariate time series (T × 2 array)</span>
+data = np.loadtxt(<span class="st">'economic_data.txt'</span>)
+
+<span class="cm"># Test: do positive shocks in X Granger-cause Y?</span>
+result = <span class="fn">asymmetric_causality_test</span>(
+    data=data,
+    maxlags=<span class="nu">8</span>,
+    component=<span class="st">'positive'</span>,
+    integration_order=<span class="nu">1</span>,
+    info_criterion=<span class="st">'hjc'</span>,
+    bootstrap_sims=<span class="nu">10000</span>
+)
+
+<span class="nb">print</span>(<span class="st">f"Wald Statistic: </span>{result[<span class="st">'test_statistic'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Reject H₀ at 5%: </span>{result[<span class="st">'reject_null'</span>][<span class="nu">0.05</span>]}<span class="st">"</span>)</code></pre>
+
+  <!-- Developer info -->
+  <h2>Developer</h2>
+  <div style="display:flex;align-items:center;gap:1.2rem;background:var(--sand-100);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem 1.5rem;">
+    <div style="width:56px;height:56px;background:linear-gradient(135deg,var(--teal-600),#34d399);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:1.3rem;font-weight:700;flex-shrink:0;">MR</div>
+    <div>
+      <strong style="font-size:1.05rem;">Dr. Merwan Roudane</strong><br>
+      <span class="text-muted" style="font-size:.88rem;">
+        <a href="mailto:merwanroudane920@gmail.com">merwanroudane920@gmail.com</a> · 
+        <a href="https://github.com/merwanroudane" target="_blank">GitHub</a>
+      </span>
+    </div>
+  </div>
+
+  <!-- Citations -->
+  <h2>Citation</h2>
+  <p>If you use DASYCAUS in your research, please cite:</p>
+  <div class="code-header"><span>BibTeX</span></div>
+  <pre><code>@software{roudane2024dasycaus,
+  author  = {Roudane, Merwan},
+  title   = {DASYCAUS: Dynamic Asymmetric Causality Tests in Python},
+  year    = {2024},
+  url     = {https://github.com/merwanroudane/dasycaus}
+}</code></pre>
+
+  <p>And the foundational papers:</p>
+  <ul class="ref-list">
+    <li>Hatemi-J, A. (2021). "Dynamic Asymmetric Causality Tests with an Application." <em>arXiv:2106.07612</em>.</li>
+    <li>Hatemi-J, A. (2012). "Asymmetric Causality Tests with an Application." <em>Empirical Economics</em>, 43(1), 447–456.</li>
+    <li>Hacker, S. &amp; Hatemi-J, A. (2006). "Tests for causality between integrated variables using asymptotic and bootstrap distributions." <em>Applied Economics</em>, 38(13), 1489–1500.</li>
+    <li>Hacker, S. &amp; Hatemi-J, A. (2012). "A bootstrap test for causality with endogenous lag length choice." <em>Journal of Economic Studies</em>, 39(2), 144–160.</li>
+  </ul>
+
+  <h2>License</h2>
+  <p>DASYCAUS is released under the <strong>MIT License</strong>. See the <a href="https://github.com/merwanroudane/dasycaus/blob/main/LICENSE" target="_blank">LICENSE</a> file for details.</p>
+
+</main>
+
+<!-- ========== FOOTER ========== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

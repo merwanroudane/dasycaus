@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Reference — DASYCAUS Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand"><div class="logo-mark">DC</div><span>DASYCAUS</span></a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="docs-layout">
+
+  <aside class="sidebar">
+    <h4>Core Tests</h4>
+    <ul>
+      <li><a href="#symmetric_causality_test">symmetric_causality_test</a></li>
+      <li><a href="#asymmetric_causality_test">asymmetric_causality_test</a></li>
+      <li><a href="#dynamic_symmetric_causality_test">dynamic_symmetric_causality_test</a></li>
+      <li><a href="#dynamic_asymmetric_causality_test">dynamic_asymmetric_causality_test</a></li>
+    </ul>
+    <h4>Data Transformation</h4>
+    <ul>
+      <li><a href="#transform_to_cumulative_components">transform_to_cumulative_components</a></li>
+      <li><a href="#compute_positive_negative_shocks">compute_positive_negative_shocks</a></li>
+    </ul>
+    <h4>Lag Selection</h4>
+    <ul>
+      <li><a href="#select_optimal_lag">select_optimal_lag</a></li>
+      <li><a href="#information_criteria">information_criteria</a></li>
+    </ul>
+    <h4>Bootstrap</h4>
+    <ul>
+      <li><a href="#bootstrap_critical_values">bootstrap_critical_values</a></li>
+      <li><a href="#leveraged_bootstrap">leveraged_bootstrap</a></li>
+    </ul>
+    <h4>Diagnostics</h4>
+    <ul>
+      <li><a href="#doornik_hansen_test">doornik_hansen_test</a></li>
+      <li><a href="#multivariate_arch_test">multivariate_arch_test</a></li>
+      <li><a href="#multivariate_autocorrelation_test">multivariate_autocorrelation_test</a></li>
+      <li><a href="#run_all_diagnostics">run_all_diagnostics</a></li>
+    </ul>
+    <h4>Utilities</h4>
+    <ul>
+      <li><a href="#generate_subsamples">generate_subsamples</a></li>
+      <li><a href="#compute_test_ratio">compute_test_ratio</a></li>
+      <li><a href="#plot_dynamic_causality">plot_dynamic_causality</a></li>
+    </ul>
+  </aside>
+
+  <article class="doc-content">
+    <h1>API Reference</h1>
+    <p>Complete reference for every public function exported by <code>dasycaus</code>.</p>
+
+    <!-- ============================================================ -->
+    <!--  CORE TESTS                                                   -->
+    <!-- ============================================================ -->
+    <h2 id="core">Core Causality Tests</h2>
+    <p>The four main functions that conduct static/dynamic × symmetric/asymmetric causality tests.</p>
+
+    <!-- symmetric_causality_test -->
+    <div class="api-block" id="symmetric_causality_test">
+      <div class="api-sig">dasycaus.<strong>symmetric_causality_test</strong>(data, maxlags, integration_order=1, info_criterion='hjc', bootstrap_sims=10000, significance_levels=[0.05, 0.10], random_seed=30540)</div>
+      <div class="api-body">
+        <p>Conduct a static symmetric Granger causality test with leverage-adjusted bootstrap critical values.</p>
+        <p class="returns-label">Parameters</p>
+        <table class="param-table">
+          <tr><td>data</td><td>np.ndarray</td><td>Data matrix (T, n). Column 0 = dependent, Column 1 = cause.</td></tr>
+          <tr><td>maxlags</td><td>int</td><td>Maximum lag order to consider.</td></tr>
+          <tr><td>integration_order</td><td>int</td><td>Integration order of the variables. Default <code>1</code>.</td></tr>
+          <tr><td>info_criterion</td><td>str</td><td>Criterion for lag selection: <code>'aic'</code>, <code>'aicc'</code>, <code>'sbc'</code>, <code>'hqc'</code>, or <code>'hjc'</code>.</td></tr>
+          <tr><td>bootstrap_sims</td><td>int</td><td>Number of bootstrap replications. Default <code>10000</code>.</td></tr>
+          <tr><td>significance_levels</td><td>list</td><td>List of significance levels. Default <code>[0.05, 0.10]</code>.</td></tr>
+          <tr><td>random_seed</td><td>int | None</td><td>Seed for reproducibility. Default <code>30540</code>.</td></tr>
+        </table>
+        <p class="returns-label">Returns → dict</p>
+        <table class="param-table">
+          <tr><td>test_statistic</td><td>float</td><td>Wald test statistic.</td></tr>
+          <tr><td>optimal_lag</td><td>int</td><td>Selected optimal lag order.</td></tr>
+          <tr><td>critical_values</td><td>dict</td><td>Bootstrap critical values keyed by significance level.</td></tr>
+          <tr><td>p_value</td><td>float</td><td>Asymptotic χ² p-value.</td></tr>
+          <tr><td>reject_null</td><td>dict</td><td>Boolean rejection decisions keyed by significance level.</td></tr>
+          <tr><td>degrees_of_freedom</td><td>int</td><td>Degrees of freedom of the test.</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- asymmetric_causality_test -->
+    <div class="api-block" id="asymmetric_causality_test">
+      <div class="api-sig">dasycaus.<strong>asymmetric_causality_test</strong>(data, maxlags, component='positive', integration_order=1, info_criterion='hjc', bootstrap_sims=10000, significance_levels=[0.05, 0.10], random_seed=30540, include_trend=False)</div>
+      <div class="api-body">
+        <p>Test whether positive or negative shocks in the cause variable Granger-cause the effect variable. Data is automatically transformed into cumulative components before testing.</p>
+        <p class="returns-label">Parameters</p>
+        <table class="param-table">
+          <tr><td>data</td><td>np.ndarray</td><td>Original data matrix (T, n).</td></tr>
+          <tr><td>component</td><td>str</td><td><code>'positive'</code> or <code>'negative'</code>.</td></tr>
+          <tr><td>include_trend</td><td>bool</td><td><code>False</code> = GAUSS-compatible (default). <code>True</code> = paper equations (5)–(8).</td></tr>
+        </table>
+        <p>All other parameters are identical to <a href="#symmetric_causality_test">symmetric_causality_test</a>.</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Same keys as <code>symmetric_causality_test</code> plus <code>component</code> and <code>original_integration_order</code>.</p>
+      </div>
+    </div>
+
+    <!-- dynamic_symmetric_causality_test -->
+    <div class="api-block" id="dynamic_symmetric_causality_test">
+      <div class="api-sig">dasycaus.<strong>dynamic_symmetric_causality_test</strong>(data, maxlags, integration_order=1, info_criterion='hjc', bootstrap_sims=10000, significance_levels=[0.05, 0.10], subsample_method='recursive', random_seed=30540)</div>
+      <div class="api-body">
+        <p>Conduct time-varying symmetric Granger causality tests over expanding or rolling subsamples.</p>
+        <p class="returns-label">Additional Parameters</p>
+        <table class="param-table">
+          <tr><td>subsample_method</td><td>str</td><td><code>'recursive'</code> (expanding window) or <code>'rolling'</code> (fixed window).</td></tr>
+        </table>
+        <p class="returns-label">Returns → dict</p>
+        <table class="param-table">
+          <tr><td>subsamples</td><td>list</td><td>List of individual subsample result dicts (or None on failure).</td></tr>
+          <tr><td>test_ratios</td><td>dict</td><td>TVpCV ratios for each significance level — <code>{0.05: np.array, …}</code>. Values &gt; 1 reject H₀.</td></tr>
+          <tr><td>subsample_sizes</td><td>np.ndarray</td><td>Size of each subsample.</td></tr>
+          <tr><td>subsample_indices</td><td>list</td><td>List of (start, end) index tuples.</td></tr>
+          <tr><td>method</td><td>str</td><td>Subsample method used.</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- dynamic_asymmetric_causality_test -->
+    <div class="api-block" id="dynamic_asymmetric_causality_test">
+      <div class="api-sig">dasycaus.<strong>dynamic_asymmetric_causality_test</strong>(data, maxlags, component='positive', integration_order=1, info_criterion='hjc', bootstrap_sims=10000, significance_levels=[0.05, 0.10], subsample_method='recursive', random_seed=30540, include_trend=False)</div>
+      <div class="api-body">
+        <p>The flagship function. Transforms data into cumulative positive/negative components and then runs a dynamic (time-varying) Granger causality test over subsamples.</p>
+        <p>Combines <code>transform_to_cumulative_components</code> → <code>dynamic_symmetric_causality_test</code>.</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Same structure as <code>dynamic_symmetric_causality_test</code> plus <code>component</code> and <code>original_integration_order</code>.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  DATA TRANSFORMATION                                          -->
+    <!-- ============================================================ -->
+    <h2 id="data-transform">Data Transformation</h2>
+
+    <div class="api-block" id="transform_to_cumulative_components">
+      <div class="api-sig">dasycaus.<strong>transform_to_cumulative_components</strong>(data, component='positive', include_trend=False)</div>
+      <div class="api-body">
+        <p>Transform I(1) variables into cumulative positive or negative components.</p>
+        <p>Default mode (<code>include_trend=False</code>) matches the GAUSS implementation: take first differences, extract positive/negative parts, and compute cumulative sums.</p>
+        <p class="returns-label">Parameters</p>
+        <table class="param-table">
+          <tr><td>data</td><td>np.ndarray</td><td>Data matrix (T, n). Should be I(1).</td></tr>
+          <tr><td>component</td><td>str</td><td><code>'positive'</code> or <code>'negative'</code>.</td></tr>
+          <tr><td>include_trend</td><td>bool</td><td><code>False</code> (GAUSS) or <code>True</code> (paper eqs. 5–8).</td></tr>
+        </table>
+        <p class="returns-label">Returns → np.ndarray</p>
+        <p>Transformed array with shape <code>(T-1, n)</code>.</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="compute_positive_negative_shocks">
+      <div class="api-sig">dasycaus.<strong>compute_positive_negative_shocks</strong>(data, include_trend=False)</div>
+      <div class="api-body">
+        <p>Compute positive and negative shock series (first differences split by sign).</p>
+        <p class="returns-label">Returns → tuple (positive_shocks, negative_shocks)</p>
+        <p>Each array has shape <code>(T-1, n)</code>.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  LAG SELECTION                                                -->
+    <!-- ============================================================ -->
+    <h2 id="lag-selection">Lag Selection</h2>
+
+    <div class="api-block" id="select_optimal_lag">
+      <div class="api-sig">dasycaus.<strong>select_optimal_lag</strong>(data, maxlags, info_criterion='hjc', integration_order=1, minlags=1)</div>
+      <div class="api-body">
+        <p>Select the optimal VAR lag order by minimising an information criterion.</p>
+        <p class="returns-label">Parameters</p>
+        <table class="param-table">
+          <tr><td>data</td><td>np.ndarray</td><td>Data matrix (T, n).</td></tr>
+          <tr><td>maxlags</td><td>int</td><td>Upper bound for lag search.</td></tr>
+          <tr><td>info_criterion</td><td>str</td><td><code>'aic'</code>, <code>'aicc'</code>, <code>'sbc'</code>, <code>'hqc'</code>, or <code>'hjc'</code>.</td></tr>
+          <tr><td>minlags</td><td>int</td><td>Lower bound. Default <code>1</code>.</td></tr>
+        </table>
+        <p class="returns-label">Returns → dict</p>
+        <table class="param-table">
+          <tr><td>optimal_lag</td><td>int</td><td>Best lag order.</td></tr>
+          <tr><td>criterion_value</td><td>float</td><td>Criterion value at optimal lag.</td></tr>
+          <tr><td>all_criteria</td><td>dict</td><td>Criterion values for every lag tested.</td></tr>
+          <tr><td>criterion_name</td><td>str</td><td>Name of criterion used.</td></tr>
+        </table>
+        <div class="callout callout-info">
+          <strong>ℹ Information Criteria</strong>
+          <code>hjc</code> is the Hatemi-J criterion — the average of SBC and HQC. It tends to choose a lag between the conservative SBC and the liberal HQC.
+        </div>
+      </div>
+    </div>
+
+    <div class="api-block" id="information_criteria">
+      <div class="api-sig">dasycaus.<strong>information_criteria</strong>(data, lag_order)</div>
+      <div class="api-body">
+        <p>Compute all five information criteria for a single lag order.</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Keys: <code>'aic'</code>, <code>'aicc'</code>, <code>'sbc'</code>, <code>'hqc'</code>, <code>'hjc'</code>.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  BOOTSTRAP                                                    -->
+    <!-- ============================================================ -->
+    <h2 id="bootstrap">Bootstrap Procedures</h2>
+
+    <div class="api-block" id="bootstrap_critical_values">
+      <div class="api-sig">dasycaus.<strong>bootstrap_critical_values</strong>(data, lag_order, integration_order, num_simulations=10000, significance_level=0.05, random_seed=None, leverage_adjustment=True)</div>
+      <div class="api-body">
+        <p>Generate a single bootstrap critical value using a leverage-adjusted residual resampling procedure.</p>
+        <p class="returns-label">Parameters</p>
+        <table class="param-table">
+          <tr><td>lag_order</td><td>int</td><td>VAR lag order (p).</td></tr>
+          <tr><td>integration_order</td><td>int</td><td>Extra lags added for Toda-Yamamoto.</td></tr>
+          <tr><td>leverage_adjustment</td><td>bool</td><td>Apply Davison-Hinkley leverage correction. Default <code>True</code>.</td></tr>
+        </table>
+        <p class="returns-label">Returns → float</p>
+        <p>The (1 − α) quantile of the bootstrap Wald statistic distribution.</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="leveraged_bootstrap">
+      <div class="api-sig">dasycaus.<strong>leveraged_bootstrap</strong>(data, lag_order, integration_order, num_simulations=10000, random_seed=None)</div>
+      <div class="api-body">
+        <p>Run the full leveraged bootstrap and return the entire array of simulated test statistics (useful for constructing custom critical values or plotting the null distribution).</p>
+        <p class="returns-label">Returns → np.ndarray</p>
+        <p>Array of shape <code>(num_simulations,)</code>.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  DIAGNOSTICS                                                  -->
+    <!-- ============================================================ -->
+    <h2 id="diagnostics">Diagnostic Tests</h2>
+
+    <div class="api-block" id="doornik_hansen_test">
+      <div class="api-sig">dasycaus.<strong>doornik_hansen_test</strong>(residuals)</div>
+      <div class="api-body">
+        <p>Doornik &amp; Hansen (2008) multivariate normality test. H₀: residuals are multivariate normal.</p>
+        <p class="returns-label">Returns → dict</p>
+        <table class="param-table">
+          <tr><td>test_statistic</td><td>float</td><td>Omnibus test statistic.</td></tr>
+          <tr><td>p_value</td><td>float</td><td>χ² p-value (df = 2n).</td></tr>
+          <tr><td>reject_null_5pct</td><td>bool</td><td>Rejection decision at 5%.</td></tr>
+          <tr><td>individual_stats</td><td>dict</td><td>Per-variable skewness/kurtosis statistics.</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="api-block" id="multivariate_arch_test">
+      <div class="api-sig">dasycaus.<strong>multivariate_arch_test</strong>(residuals, lags=1)</div>
+      <div class="api-body">
+        <p>Hacker &amp; Hatemi-J (2005) multivariate ARCH test. H₀: no ARCH effects (constant variance).</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Keys: <code>test_statistic</code>, <code>p_value</code>, <code>df</code>, <code>reject_null_5pct</code>, <code>R_squared</code>.</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="multivariate_autocorrelation_test">
+      <div class="api-sig">dasycaus.<strong>multivariate_autocorrelation_test</strong>(residuals, lags)</div>
+      <div class="api-body">
+        <p>Hatemi-J (2004) multivariate autocorrelation test. H₀: no autocorrelation.</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Keys: <code>test_statistic</code>, <code>p_value</code>, <code>df</code>, <code>reject_null_5pct</code>.</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="run_all_diagnostics">
+      <div class="api-sig">dasycaus.<strong>run_all_diagnostics</strong>(residuals, arch_lags=1, autocorr_lags=None)</div>
+      <div class="api-body">
+        <p>Run all three diagnostic tests in one call.</p>
+        <p class="returns-label">Returns → dict</p>
+        <p>Keys: <code>'normality'</code>, <code>'arch'</code>, <code>'autocorrelation'</code>, <code>'summary'</code>.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  UTILITIES                                                    -->
+    <!-- ============================================================ -->
+    <h2 id="utils">Utility Functions</h2>
+
+    <div class="api-block" id="generate_subsamples">
+      <div class="api-sig">dasycaus.<strong>generate_subsamples</strong>(T, method='recursive', min_sample_size=None)</div>
+      <div class="api-body">
+        <p>Generate subsample index pairs for dynamic testing. Minimum subsample size is determined by the Phillips et al. (2015) formula: <code>S = ⌈T × (0.01 + 1.8 / √T)⌉</code>.</p>
+        <p class="returns-label">Returns → list of (start, end) tuples</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="compute_test_ratio">
+      <div class="api-sig">dasycaus.<strong>compute_test_ratio</strong>(test_statistic, critical_value)</div>
+      <div class="api-body">
+        <p>Compute TVpCV = test_statistic / critical_value. Values &gt; 1 indicate rejection of H₀.</p>
+        <p class="returns-label">Returns → float</p>
+      </div>
+    </div>
+
+    <div class="api-block" id="plot_dynamic_causality">
+      <div class="api-sig">dasycaus.<strong>plot_dynamic_causality</strong>(results, significance_level=0.05, title=None, save_path=None, figsize=(12, 6))</div>
+      <div class="api-body">
+        <p>Plot TVpCV ratios over subsamples with a threshold line at 1. Requires <code>matplotlib</code>.</p>
+        <table class="param-table">
+          <tr><td>results</td><td>dict</td><td>Output from <code>dynamic_*_causality_test</code>.</td></tr>
+          <tr><td>save_path</td><td>str | None</td><td>If provided, saves the figure instead of displaying.</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

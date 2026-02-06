@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Methodology — DASYCAUS Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .eq { text-align:center; padding:.8rem 0; font-style:italic; font-size:1.02rem; color:var(--slate-800); }
+    .eq-label { float:right; font-style:normal; font-size:.82rem; color:var(--sand-500); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand"><div class="logo-mark">DC</div><span>DASYCAUS</span></a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="docs-layout">
+
+  <aside class="sidebar">
+    <h4>Methodology</h4>
+    <ul>
+      <li><a href="#granger">Granger Causality</a></li>
+      <li><a href="#toda-yamamoto">Toda-Yamamoto</a></li>
+      <li><a href="#asymmetric">Asymmetric Decomposition</a></li>
+      <li><a href="#cumulative">Cumulative Components</a></li>
+      <li><a href="#dynamic">Dynamic Testing</a></li>
+      <li><a href="#bootstrap">Bootstrap Procedure</a></li>
+      <li><a href="#lag">Lag Selection</a></li>
+      <li><a href="#diagnostics">Diagnostic Tests</a></li>
+      <li><a href="#refs">References</a></li>
+    </ul>
+  </aside>
+
+  <article class="doc-content">
+    <h1>Methodology</h1>
+    <p>
+      DASYCAUS implements the methodological framework developed by Hatemi-J (2012, 2021) for testing causal relationships that may differ between positive and negative shocks and that may change over time.
+    </p>
+
+    <!-- Granger -->
+    <h2 id="granger">Granger Causality</h2>
+    <p>
+      A variable <em>x</em> is said to Granger-cause <em>y</em> if past values of <em>x</em> contain information that helps predict <em>y</em> beyond what is contained in past values of <em>y</em> alone (Granger, 1969). In a bivariate VAR(<em>p</em>) framework:
+    </p>
+    <div class="eq">
+      y<sub>t</sub> = α + Σ<sub>i=1</sub><sup>p</sup> β<sub>i</sub> y<sub>t−i</sub> + Σ<sub>i=1</sub><sup>p</sup> γ<sub>i</sub> x<sub>t−i</sub> + ε<sub>t</sub>
+    </div>
+    <p>The null hypothesis H₀: γ₁ = γ₂ = … = γ<sub>p</sub> = 0 means "<em>x</em> does not Granger-cause <em>y</em>". A Wald test statistic is used to test this restriction.</p>
+
+    <!-- Toda-Yamamoto -->
+    <h2 id="toda-yamamoto">Toda-Yamamoto Approach</h2>
+    <p>
+      When variables are integrated (contain unit roots), standard Granger causality tests have non-standard distributions. Toda &amp; Yamamoto (1995) proposed augmenting the VAR with <em>d</em> extra lags (where <em>d</em> is the maximum integration order) but only testing the first <em>p</em> lags. This ensures the Wald statistic follows a standard χ² distribution asymptotically.
+    </p>
+    <p>DASYCAUS estimates a VAR(<em>p</em> + <em>d</em>) model but restricts the Wald test to the first <em>p</em> lags. This is controlled by the <code>integration_order</code> parameter.</p>
+
+    <!-- Asymmetric decomposition -->
+    <h2 id="asymmetric">Asymmetric Decomposition</h2>
+    <p>
+      Hatemi-J (2012) observed that traditional causality tests assume that positive and negative shocks have symmetric effects. In reality, a 1% GDP increase and a 1% GDP decrease may have very different impacts on unemployment. The asymmetric causality test decomposes each variable into cumulative positive and negative changes and tests causality on each component separately.
+    </p>
+    <p>For a variable <em>x<sub>t</sub></em> that follows a random walk with drift:</p>
+    <div class="eq">x<sub>t</sub> = x<sub>t−1</sub> + ε<sub>t</sub> = x<sub>0</sub> + Σ<sub>i=1</sub><sup>t</sup> ε<sub>i</sub></div>
+    <p>The innovations are decomposed into positive and negative parts:</p>
+    <div class="eq">ε<sub>i</sub><sup>+</sup> = max(ε<sub>i</sub>, 0) &emsp;&emsp; ε<sub>i</sub><sup>−</sup> = min(ε<sub>i</sub>, 0)</div>
+
+    <!-- Cumulative Components -->
+    <h2 id="cumulative">Cumulative Components</h2>
+    <p>The cumulative positive and negative components are:</p>
+    <div class="eq">x<sub>t</sub><sup>+</sup> = Σ<sub>i=1</sub><sup>t</sup> ε<sub>i</sub><sup>+</sup> &emsp;&emsp; x<sub>t</sub><sup>−</sup> = Σ<sub>i=1</sub><sup>t</sup> ε<sub>i</sub><sup>−</sup></div>
+    <p>These satisfy the identity <em>x<sub>t</sub></em> − <em>x</em>₀ = <em>x<sub>t</sub></em><sup>+</sup> + <em>x<sub>t</sub></em><sup>−</sup>.</p>
+    <div class="callout callout-info">
+      <strong>ℹ GAUSS vs Paper Implementation</strong>
+      The GAUSS implementation (<code>include_trend=False</code>, default) uses simple cumulative sums without deterministic trend adjustment. The paper formulation (<code>include_trend=True</code>) adds drift and trend components. DASYCAUS matches the GAUSS code by default.
+    </div>
+    <p>The four possible asymmetric tests on a bivariate system (<em>x</em>, <em>y</em>) are:</p>
+    <table>
+      <thead><tr><th>Test</th><th>Null Hypothesis</th></tr></thead>
+      <tbody>
+        <tr><td>Positive → Positive</td><td>x<sup>+</sup> does not Granger-cause y<sup>+</sup></td></tr>
+        <tr><td>Negative → Negative</td><td>x<sup>−</sup> does not Granger-cause y<sup>−</sup></td></tr>
+        <tr><td>Positive → Negative</td><td>x<sup>+</sup> does not Granger-cause y<sup>−</sup></td></tr>
+        <tr><td>Negative → Positive</td><td>x<sup>−</sup> does not Granger-cause y<sup>+</sup></td></tr>
+      </tbody>
+    </table>
+
+    <!-- Dynamic -->
+    <h2 id="dynamic">Dynamic Testing</h2>
+    <p>
+      Hatemi-J (2021) extended the asymmetric framework to a dynamic setting. Instead of testing causality over the full sample, the test is repeated over expanding or rolling subsamples to detect <em>time-varying</em> causality.
+    </p>
+    <h3>Recursive Subsamples</h3>
+    <p>Starting from a minimum subsample size <em>S</em>, the window expands one observation at a time:</p>
+    <div class="eq">[1, S], [1, S+1], [1, S+2], …, [1, T]</div>
+    <h3>Rolling Subsamples</h3>
+    <p>A fixed-size window slides through the data:</p>
+    <div class="eq">[1, S], [2, S+1], [3, S+2], …, [T−S+1, T]</div>
+    <h3>Minimum Subsample Size</h3>
+    <p>The minimum size is computed using the Phillips, Shi &amp; Yu (2015) formula:</p>
+    <div class="eq">S = ⌈T × (0.01 + 1.8 / √T)⌉</div>
+    <p>For each subsample, a TVpCV (Test Value per Critical Value) ratio is computed. Values above 1 indicate rejection of the null hypothesis at the chosen significance level.</p>
+
+    <!-- Bootstrap -->
+    <h2 id="bootstrap">Bootstrap Procedure</h2>
+    <p>
+      Standard asymptotic critical values may be unreliable in finite samples, especially with integrated variables. DASYCAUS uses a leverage-adjusted bootstrap procedure (Hacker &amp; Hatemi-J, 2006, 2012):
+    </p>
+    <h3>Steps</h3>
+    <p>
+      <strong>1.</strong> Estimate the restricted VAR under H₀ (excluding causal variable from the first equation).
+    </p>
+    <p>
+      <strong>2.</strong> Compute leverage-adjusted residuals: ε̃<sub>t</sub> = ε̂<sub>t</sub> / √(1 − h<sub>t</sub>), where h<sub>t</sub> is the diagonal of the hat matrix.
+    </p>
+    <p>
+      <strong>3.</strong> Resample residuals with replacement, reconstruct bootstrap data.
+    </p>
+    <p>
+      <strong>4.</strong> Compute the Wald statistic on each bootstrap sample.
+    </p>
+    <p>
+      <strong>5.</strong> The critical value is the (1 − α) quantile of the bootstrap Wald statistics.
+    </p>
+    <div class="callout callout-tip">
+      <strong>💡 Why leverage adjustment?</strong>
+      Leverage adjustment corrects for the influence of high-leverage observations, providing more accurate finite-sample inference. This follows the Davison &amp; Hinkley (1999) approach.
+    </div>
+
+    <!-- Lag Selection -->
+    <h2 id="lag">Lag Selection</h2>
+    <p>DASYCAUS supports five information criteria for optimal lag selection, all matching the original GAUSS formulas exactly:</p>
+    <table>
+      <thead><tr><th>Criterion</th><th>Formula</th><th>Properties</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>AIC</strong></td>
+          <td>ln|Σ̂| + (2/T)(n²p + n) + n(1 + ln 2π)</td>
+          <td>Liberal; tends to overfit</td>
+        </tr>
+        <tr>
+          <td><strong>AICc</strong></td>
+          <td>ln|Σ̂| + (T + (1 + pn))n / (T − (1 + pn) − n − 1)</td>
+          <td>Corrected AIC for small samples</td>
+        </tr>
+        <tr>
+          <td><strong>SBC</strong></td>
+          <td>ln|Σ̂| + (1/T)(n²p + n)ln T + n(1 + ln 2π)</td>
+          <td>Conservative; penalises complexity</td>
+        </tr>
+        <tr>
+          <td><strong>HQC</strong></td>
+          <td>ln|Σ̂| + (2/T)(n²p + n)ln ln T + n(1 + ln 2π)</td>
+          <td>Between AIC and SBC</td>
+        </tr>
+        <tr>
+          <td><strong>HJC</strong></td>
+          <td>(SBC + HQC) / 2</td>
+          <td>Hatemi-J criterion; recommended</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Where |Σ̂| is the determinant of the residual covariance matrix, <em>n</em> is the number of variables, <em>p</em> is the lag order, and <em>T</em> is the effective sample size.</p>
+
+    <!-- Diagnostics -->
+    <h2 id="diagnostics">Diagnostic Tests</h2>
+
+    <h3>Doornik-Hansen Normality Test</h3>
+    <p>Tests multivariate normality of VAR residuals using transformed skewness and kurtosis statistics (Doornik &amp; Hansen, 2008). Follows a χ²(2n) distribution under H₀.</p>
+
+    <h3>Multivariate ARCH Test</h3>
+    <p>Tests for ARCH effects (heteroskedasticity) in VAR residuals (Hacker &amp; Hatemi-J, 2005). Based on an auxiliary regression of squared residuals on their lags. Test statistic = (T − q) × R² ~ χ²(nq).</p>
+
+    <h3>Multivariate Autocorrelation Test</h3>
+    <p>Tests for serial correlation in VAR residuals (Hatemi-J, 2004). Based on the trace of the product of autocovariance matrices. Follows a χ²(n²h) distribution.</p>
+
+    <!-- References -->
+    <h2 id="refs">References</h2>
+    <ul class="ref-list">
+      <li>Granger, C.W.J. (1969). "Investigating Causal Relations by Econometric Models and Cross-spectral Methods." <em>Econometrica</em>, 37(3), 424–438.</li>
+      <li>Toda, H.Y. &amp; Yamamoto, T. (1995). "Statistical inference in vector autoregressions with possibly integrated processes." <em>Journal of Econometrics</em>, 66, 225–250.</li>
+      <li>Hacker, S. &amp; Hatemi-J, A. (2006). "Tests for causality between integrated variables using asymptotic and bootstrap distributions." <em>Applied Economics</em>, 38(13), 1489–1500.</li>
+      <li>Hatemi-J, A. (2003). "A new method to choose optimal lag order in stable and unstable VAR models." <em>Applied Economics Letters</em>, 10(3), 135–137.</li>
+      <li>Hatemi-J, A. (2004). "Multivariate tests for autocorrelation in the stable and unstable VAR models." <em>Economic Modelling</em>, 21, 661–683.</li>
+      <li>Hacker, S. &amp; Hatemi-J, A. (2005). "A multivariate test for ARCH effects." <em>Applied Economics Letters</em>, 12(7), 411–417.</li>
+      <li>Doornik, J.A. &amp; Hansen, H. (2008). "An omnibus test for univariate and multivariate normality." <em>Oxford Bulletin of Economics and Statistics</em>, 70, 927–939.</li>
+      <li>Hatemi-J, A. (2012). "Asymmetric Causality Tests with an Application." <em>Empirical Economics</em>, 43(1), 447–456.</li>
+      <li>Hacker, S. &amp; Hatemi-J, A. (2012). "A bootstrap test for causality with endogenous lag length choice." <em>Journal of Economic Studies</em>, 39(2), 144–160.</li>
+      <li>Phillips, P.C., Shi, S. &amp; Yu, J. (2015). "Testing for multiple bubbles." <em>International Economic Review</em>, 56(4), 1043–1078.</li>
+      <li>Hatemi-J, A. (2021). "Dynamic Asymmetric Causality Tests with an Application." <em>arXiv:2106.07612</em>.</li>
+      <li>Davison, A.C. &amp; Hinkley, D.V. (1999). <em>Bootstrap Methods and Their Application</em>. Cambridge University Press.</li>
+    </ul>
+
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

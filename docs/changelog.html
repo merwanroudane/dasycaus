@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changelog — DASYCAUS Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .changelog-entry { margin-bottom: 2.5rem; }
+    .changelog-entry h3 { display:flex; align-items:center; gap:.7rem; }
+    .changelog-entry h3 .tag {
+      font-family: var(--mono); font-size:.75rem; font-weight:600;
+      background: var(--accent); color:#fff; padding:.15rem .55rem;
+      border-radius: 999px;
+    }
+    .changelog-entry h3 .date { font-size:.85rem; color:var(--sand-500); font-weight:400; font-family:var(--sans); }
+    .change-list { list-style:none; padding-left:0; }
+    .change-list li { padding:.3rem 0 .3rem 1.6rem; position:relative; font-size:.92rem; }
+    .change-list li::before {
+      position:absolute; left:0; font-weight:700; font-size:.78rem;
+      width:1.2rem; text-align:center;
+    }
+    .change-list li.fix::before  { content:'🔧'; }
+    .change-list li.feat::before { content:'✨'; }
+    .change-list li.perf::before { content:'⚡'; }
+    .change-list li.docs::before { content:'📝'; }
+    .change-list li.break::before { content:'⚠️'; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand"><div class="logo-mark">DC</div><span>DASYCAUS</span></a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="docs-layout">
+
+  <aside class="sidebar">
+    <h4>Versions</h4>
+    <ul>
+      <li><a href="#v101">v1.0.1</a></li>
+      <li><a href="#v100">v1.0.0</a></li>
+    </ul>
+  </aside>
+
+  <article class="doc-content">
+    <h1>Changelog</h1>
+    <p>All notable changes to DASYCAUS are documented here. The format follows <a href="https://keepachangelog.com/" target="_blank">Keep a Changelog</a>.</p>
+
+    <!-- v1.0.1 -->
+    <div class="changelog-entry" id="v101">
+      <h3>
+        <span class="tag">v1.0.1</span>
+        <span class="date">2024 — GAUSS-Compatible Release</span>
+      </h3>
+      <p>Major corrections to match the original GAUSS implementation (DASCT01) and significant new features.</p>
+
+      <h4>Bug Fixes</h4>
+      <ul class="change-list">
+        <li class="fix">Corrected <code>transform_to_cumulative_components()</code> to match GAUSS lines 127–152. Default mode now uses simple cumulative sums without deterministic trend.</li>
+        <li class="fix">Fixed information criteria formulas to exactly replicate GAUSS lines 867–871 (AIC, AICc, SBC, HQC, HJC).</li>
+        <li class="fix">Corrected residual covariance denominator to use <em>T</em> (not <em>T − k</em>) matching GAUSS line 866.</li>
+        <li class="fix">Fixed restriction matrix construction for the Wald test.</li>
+        <li class="fix">Corrected coefficient matrix flattening to use Fortran-style (column-major) order.</li>
+      </ul>
+
+      <h4>New Features</h4>
+      <ul class="change-list">
+        <li class="feat">Added <code>include_trend</code> parameter to control whether paper equations (5)–(8) with deterministic trend are used.</li>
+        <li class="feat">Added <strong>diagnostics module</strong> with Doornik-Hansen normality test, multivariate ARCH test, and multivariate autocorrelation test.</li>
+        <li class="feat">Added <code>run_all_diagnostics()</code> and <code>print_diagnostic_results()</code> convenience functions.</li>
+        <li class="feat">Added <code>compare_criteria()</code> for comparing all information criteria across lag orders.</li>
+        <li class="feat">Added <code>leveraged_bootstrap()</code> to expose the full bootstrap distribution.</li>
+      </ul>
+
+      <h4>Documentation</h4>
+      <ul class="change-list">
+        <li class="docs">Complete API reference documentation.</li>
+        <li class="docs">Comprehensive example analysis with US economic data (1960–2023).</li>
+        <li class="docs">Installation verification script (<code>verify_installation.py</code>).</li>
+      </ul>
+    </div>
+
+    <!-- v1.0.0 -->
+    <div class="changelog-entry" id="v100">
+      <h3>
+        <span class="tag">v1.0.0</span>
+        <span class="date">2024 — Initial Release</span>
+      </h3>
+      <p>First public release of the DASYCAUS package.</p>
+
+      <h4>Features</h4>
+      <ul class="change-list">
+        <li class="feat">Static symmetric causality test with bootstrap critical values.</li>
+        <li class="feat">Static asymmetric causality test (positive/negative component testing).</li>
+        <li class="feat">Dynamic symmetric causality test (recursive/rolling subsamples).</li>
+        <li class="feat">Dynamic asymmetric causality test.</li>
+        <li class="feat">Data transformation to cumulative positive/negative components.</li>
+        <li class="feat">Optimal lag selection with five information criteria (AIC, AICc, SBC, HQC, HJC).</li>
+        <li class="feat">Leverage-adjusted bootstrap for critical value computation.</li>
+        <li class="feat">Subsample generation (recursive and rolling methods).</li>
+        <li class="feat">Built-in visualization with <code>plot_dynamic_causality()</code>.</li>
+        <li class="feat">CSV export functionality.</li>
+      </ul>
+    </div>
+
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

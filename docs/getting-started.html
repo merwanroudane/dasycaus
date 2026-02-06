@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getting Started — DASYCAUS Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand"><div class="logo-mark">DC</div><span>DASYCAUS</span></a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="docs-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <h4>Getting Started</h4>
+    <ul>
+      <li><a href="#installation">Installation</a></li>
+      <li><a href="#requirements">Requirements</a></li>
+      <li><a href="#verify">Verify Installation</a></li>
+      <li><a href="#quick-start">Quick Start</a></li>
+      <li><a href="#workflow">Typical Workflow</a></li>
+      <li><a href="#data-format">Data Format</a></li>
+      <li><a href="#seed">Reproducibility</a></li>
+    </ul>
+  </aside>
+
+  <!-- Content -->
+  <article class="doc-content">
+    <h1>Getting Started</h1>
+    <p>This guide walks you through installing DASYCAUS and running your first causality test in under five minutes.</p>
+
+    <!-- Installation -->
+    <h2 id="installation">Installation</h2>
+
+    <h3>From PyPI (recommended)</h3>
+    <div class="code-header"><span>Terminal</span></div>
+    <pre><code>pip install dasycaus</code></pre>
+
+    <h3>From Source</h3>
+    <div class="code-header"><span>Terminal</span></div>
+    <pre><code>git clone https://github.com/merwanroudane/dasycaus.git
+cd dasycaus
+pip install -e .</code></pre>
+
+    <h3>With Optional Dependencies</h3>
+    <div class="code-header"><span>Terminal</span></div>
+    <pre><code><span class="cm"># Plotting capabilities</span>
+pip install dasycaus[plotting]
+
+<span class="cm"># Data export features</span>
+pip install dasycaus[export]
+
+<span class="cm"># Everything</span>
+pip install dasycaus[full]</code></pre>
+
+    <!-- Requirements -->
+    <h2 id="requirements">Requirements</h2>
+    <table>
+      <thead><tr><th>Dependency</th><th>Minimum Version</th><th>Required?</th></tr></thead>
+      <tbody>
+        <tr><td><code>Python</code></td><td>≥ 3.8</td><td>Yes</td></tr>
+        <tr><td><code>numpy</code></td><td>≥ 1.20.0</td><td>Yes</td></tr>
+        <tr><td><code>scipy</code></td><td>≥ 1.7.0</td><td>Yes</td></tr>
+        <tr><td><code>matplotlib</code></td><td>≥ 3.5.0</td><td>Optional (plotting)</td></tr>
+        <tr><td><code>pandas</code></td><td>≥ 1.3.0</td><td>Optional (data export)</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Verify -->
+    <h2 id="verify">Verify Installation</h2>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">import</span> dasycaus <span class="kw">as</span> dc
+<span class="nb">print</span>(dc.__version__)   <span class="cm"># → 1.0.1</span>
+<span class="nb">print</span>(dc.__author__)    <span class="cm"># → Dr. Merwan Roudane</span></code></pre>
+
+    <div class="callout callout-tip">
+      <strong>💡 Tip</strong>
+      The package ships with a <code>verify_installation.py</code> script that runs a full self-test. Run it with <code>python verify_installation.py</code> from the repo root.
+    </div>
+
+    <!-- Quick Start -->
+    <h2 id="quick-start">Quick Start</h2>
+
+    <h3>1. Symmetric Causality Test</h3>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> dasycaus <span class="kw">import</span> symmetric_causality_test
+
+<span class="cm"># data: T×2 NumPy array. Column 0 = dependent (effect), Column 1 = independent (cause)</span>
+data = np.loadtxt(<span class="st">'your_data.txt'</span>)
+
+result = <span class="fn">symmetric_causality_test</span>(
+    data=data,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    info_criterion=<span class="st">'hjc'</span>,
+    bootstrap_sims=<span class="nu">10000</span>,
+    significance_levels=[<span class="nu">0.05</span>, <span class="nu">0.10</span>]
+)
+
+<span class="nb">print</span>(<span class="st">f"Wald Stat : </span>{result[<span class="st">'test_statistic'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Optimal Lag: </span>{result[<span class="st">'optimal_lag'</span>]}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Reject at 5%: </span>{result[<span class="st">'reject_null'</span>][<span class="nu">0.05</span>]}<span class="st">"</span>)</code></pre>
+
+    <h3>2. Asymmetric Causality Test</h3>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">from</span> dasycaus <span class="kw">import</span> asymmetric_causality_test
+
+<span class="cm"># Test positive shocks</span>
+res_pos = <span class="fn">asymmetric_causality_test</span>(
+    data=data, maxlags=<span class="nu">8</span>,
+    component=<span class="st">'positive'</span>,
+    integration_order=<span class="nu">1</span>,
+    bootstrap_sims=<span class="nu">10000</span>
+)
+
+<span class="cm"># Test negative shocks</span>
+res_neg = <span class="fn">asymmetric_causality_test</span>(
+    data=data, maxlags=<span class="nu">8</span>,
+    component=<span class="st">'negative'</span>,
+    integration_order=<span class="nu">1</span>,
+    bootstrap_sims=<span class="nu">10000</span>
+)</code></pre>
+
+    <h3>3. Dynamic Asymmetric Causality Test</h3>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">from</span> dasycaus <span class="kw">import</span> dynamic_asymmetric_causality_test
+
+result = <span class="fn">dynamic_asymmetric_causality_test</span>(
+    data=data,
+    maxlags=<span class="nu">8</span>,
+    component=<span class="st">'positive'</span>,
+    integration_order=<span class="nu">1</span>,
+    subsample_method=<span class="st">'recursive'</span>,
+    bootstrap_sims=<span class="nu">1000</span>
+)
+
+<span class="cm"># TVpCV ratios — values &gt; 1 reject the null</span>
+tvpcv = result[<span class="st">'test_ratios'</span>][<span class="nu">0.05</span>]
+<span class="nb">print</span>(<span class="st">f"Subsamples tested: </span>{<span class="nb">len</span>(tvpcv)}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Rejections at 5%:  </span>{<span class="nb">int</span>(np.sum(tvpcv > <span class="nu">1</span>))}<span class="st">"</span>)</code></pre>
+
+    <!-- Workflow -->
+    <h2 id="workflow">Typical Workflow</h2>
+    <p>A complete analysis with DASYCAUS usually follows these steps:</p>
+    <table>
+      <thead><tr><th>Step</th><th>Action</th><th>DASYCAUS Function</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Load &amp; inspect data</td><td>—</td></tr>
+        <tr><td>2</td><td>Unit root tests (ADF, KPSS)</td><td>Use <code>statsmodels</code></td></tr>
+        <tr><td>3</td><td>Determine integration order <em>d</em></td><td>—</td></tr>
+        <tr><td>4</td><td>Data transformation (cumulative ±)</td><td><code>transform_to_cumulative_components()</code></td></tr>
+        <tr><td>5</td><td>Static symmetric causality test</td><td><code>symmetric_causality_test()</code></td></tr>
+        <tr><td>6</td><td>Static asymmetric causality tests</td><td><code>asymmetric_causality_test()</code></td></tr>
+        <tr><td>7</td><td>Dynamic asymmetric causality tests</td><td><code>dynamic_asymmetric_causality_test()</code></td></tr>
+        <tr><td>8</td><td>Residual diagnostics</td><td><code>run_all_diagnostics()</code></td></tr>
+        <tr><td>9</td><td>Visualize &amp; report</td><td><code>plot_dynamic_causality()</code></td></tr>
+      </tbody>
+    </table>
+
+    <!-- Data Format -->
+    <h2 id="data-format">Data Format</h2>
+    <p>All DASYCAUS functions expect a <strong>NumPy array</strong> with shape <code>(T, n)</code> where:</p>
+    <table>
+      <thead><tr><th>Axis</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Rows (<em>T</em>)</td><td>Time periods (observations)</td></tr>
+        <tr><td>Column 0</td><td><strong>Dependent variable</strong> (the effect)</td></tr>
+        <tr><td>Column 1</td><td><strong>Independent variable</strong> (the cause)</td></tr>
+      </tbody>
+    </table>
+    <div class="callout callout-warn">
+      <strong>⚠ Column ordering matters</strong>
+      The test checks whether <em>column 1 Granger-causes column 0</em>. To test the reverse direction, swap the columns.
+    </div>
+
+    <!-- Seed -->
+    <h2 id="seed">Reproducibility</h2>
+    <p>All bootstrap-based functions accept a <code>random_seed</code> parameter. The default seed is <code>30540</code>, matching the GAUSS reference implementation. Set it explicitly for reproducible results:</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code>result = <span class="fn">symmetric_causality_test</span>(
+    data=data, maxlags=<span class="nu">8</span>,
+    random_seed=<span class="nu">30540</span>   <span class="cm"># GAUSS default</span>
+)</code></pre>
+
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

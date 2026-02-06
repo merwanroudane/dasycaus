@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Examples — DASYCAUS Documentation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner">
+    <a href="index.html" class="nav-brand"><div class="logo-mark">DC</div><span>DASYCAUS</span></a>
+    <button class="mobile-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="api-reference.html">API Reference</a></li>
+      <li><a href="examples.html">Examples</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI ↗</a></li>
+      <li><a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub ↗</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="docs-layout">
+
+  <aside class="sidebar">
+    <h4>Example Analysis</h4>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#setup">Setup &amp; Imports</a></li>
+      <li><a href="#load-data">Load Data</a></li>
+      <li><a href="#unit-root">Unit Root Tests</a></li>
+      <li><a href="#transform">Data Transformation</a></li>
+      <li><a href="#symmetric">Symmetric Causality</a></li>
+      <li><a href="#asymmetric">Asymmetric Causality</a></li>
+      <li><a href="#dynamic">Dynamic Causality</a></li>
+      <li><a href="#results">Interpreting Results</a></li>
+      <li><a href="#diagnostics">Diagnostics</a></li>
+    </ul>
+  </aside>
+
+  <article class="doc-content">
+    <h1>Example: US Economic Data (1960–2023)</h1>
+
+    <h2 id="overview" class="mt-0">Overview</h2>
+    <p>
+      This example demonstrates a complete DASYCAUS analysis using quarterly US macroeconomic data spanning 1960 Q1 to 2023 Q4. We investigate the causal relationship between GDP growth, unemployment, and inflation — testing whether positive and negative economic shocks have asymmetric causal effects.
+    </p>
+    <div class="callout callout-info">
+      <strong>ℹ Research Questions</strong>
+      Does GDP growth Granger-cause unemployment? Are the causal effects of GDP expansions and contractions symmetric? Has the relationship been stable over time?
+    </div>
+
+    <!-- Setup -->
+    <h2 id="setup">Setup &amp; Imports</h2>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> statsmodels.tsa.stattools <span class="kw">import</span> adfuller, kpss
+
+<span class="kw">from</span> dasycaus <span class="kw">import</span> (
+    symmetric_causality_test,
+    asymmetric_causality_test,
+    dynamic_asymmetric_causality_test,
+    transform_to_cumulative_components,
+    run_all_diagnostics,
+    print_diagnostic_results
+)
+
+RANDOM_SEED = <span class="nu">30540</span>   <span class="cm"># GAUSS default</span></code></pre>
+
+    <!-- Load Data -->
+    <h2 id="load-data">Load Data</h2>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code>df = pd.read_excel(<span class="st">'us_economic_data_1960_2023.xlsx'</span>)
+df[<span class="st">'date'</span>] = pd.PeriodIndex(df[<span class="st">'quarter'</span>], freq=<span class="st">'Q'</span>).to_timestamp()
+df.set_index(<span class="st">'date'</span>, inplace=<span class="kw">True</span>)
+
+<span class="nb">print</span>(<span class="st">f"Period : </span>{df.index[<span class="nu">0</span>]:%Y-%m} <span class="st">to </span>{df.index[-<span class="nu">1</span>]:%Y-%m}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"N obs  : </span>{<span class="nb">len</span>(df)}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Vars   : </span>{<span class="nb">list</span>(df.columns)}<span class="st">"</span>)
+
+<span class="cm"># Prepare bivariate arrays (effect first, cause second)</span>
+data_gdp_unemp = df[[<span class="st">'unemployment'</span>, <span class="st">'gdp_growth'</span>]].dropna().values
+data_unemp_infl = df[[<span class="st">'inflation'</span>, <span class="st">'unemployment'</span>]].dropna().values</code></pre>
+
+    <div class="callout callout-warn">
+      <strong>⚠ Column order matters</strong>
+      Column 0 = dependent variable (effect), Column 1 = independent (cause). The test checks whether column 1 Granger-causes column 0.
+    </div>
+
+    <!-- Unit Root -->
+    <h2 id="unit-root">Unit Root Tests</h2>
+    <p>Before running causality tests, determine the integration order of each variable using ADF and KPSS tests. This is necessary to set the <code>integration_order</code> parameter correctly.</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="kw">for</span> var <span class="kw">in</span> [<span class="st">'gdp_growth'</span>, <span class="st">'unemployment'</span>, <span class="st">'inflation'</span>]:
+    series = df[var].dropna()
+
+    <span class="cm"># ADF Test (H₀: unit root present)</span>
+    adf_stat, adf_p, *_ = <span class="fn">adfuller</span>(series, maxlag=<span class="nu">12</span>, regression=<span class="st">'ct'</span>)
+
+    <span class="cm"># KPSS Test (H₀: stationary)</span>
+    kpss_stat, kpss_p, *_ = <span class="fn">kpss</span>(series, regression=<span class="st">'ct'</span>, nlags=<span class="st">'auto'</span>)
+
+    <span class="nb">print</span>(<span class="st">f"</span>{var:15s}<span class="st">  ADF p=</span>{adf_p:<span class="st">.4f</span>}<span class="st">  KPSS p=</span>{kpss_p:<span class="st">.4f</span>}<span class="st">"</span>)</code></pre>
+
+    <p>If variables are I(1), set <code>integration_order=1</code>. If I(0), set it to <code>0</code>.</p>
+
+    <!-- Transform -->
+    <h2 id="transform">Data Transformation</h2>
+    <p>DASYCAUS transforms I(1) data into cumulative positive and negative components internally. You can also inspect the components directly:</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="cm"># Extract cumulative positive and negative components</span>
+pos = <span class="fn">transform_to_cumulative_components</span>(data_gdp_unemp, component=<span class="st">'positive'</span>)
+neg = <span class="fn">transform_to_cumulative_components</span>(data_gdp_unemp, component=<span class="st">'negative'</span>)
+
+<span class="nb">print</span>(<span class="st">f"Positive shape: </span>{pos.shape}<span class="st">"</span>)  <span class="cm"># (T-1, 2)</span>
+<span class="nb">print</span>(<span class="st">f"Negative shape: </span>{neg.shape}<span class="st">"</span>)</code></pre>
+
+    <!-- Symmetric -->
+    <h2 id="symmetric">Static Symmetric Causality</h2>
+    <p>The traditional Granger causality test enhanced with bootstrap inference:</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code>result = <span class="fn">symmetric_causality_test</span>(
+    data=data_gdp_unemp,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    info_criterion=<span class="st">'hjc'</span>,
+    bootstrap_sims=<span class="nu">1000</span>,
+    significance_levels=[<span class="nu">0.01</span>, <span class="nu">0.05</span>, <span class="nu">0.10</span>],
+    random_seed=RANDOM_SEED
+)
+
+<span class="nb">print</span>(<span class="st">f"Optimal Lag    : </span>{result[<span class="st">'optimal_lag'</span>]}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Wald Statistic : </span>{result[<span class="st">'test_statistic'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"P-value (χ²)   : </span>{result[<span class="st">'p_value'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+
+<span class="kw">for</span> alpha, cv <span class="kw">in</span> result[<span class="st">'critical_values'</span>].items():
+    reject = result[<span class="st">'reject_null'</span>][alpha]
+    <span class="nb">print</span>(<span class="st">f"  </span>{<span class="nb">int</span>(alpha*<span class="nu">100</span>)}<span class="st">% CV: </span>{cv:<span class="st">.4f</span>}<span class="st"> → </span>{<span class="st">'REJECT'</span> <span class="kw">if</span> reject <span class="kw">else</span> <span class="st">'FAIL TO REJECT'</span>}<span class="st">"</span>)</code></pre>
+
+    <!-- Asymmetric -->
+    <h2 id="asymmetric">Static Asymmetric Causality</h2>
+    <p>Test positive and negative shocks separately:</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="cm"># Positive shocks: GDP Growth⁺ → Unemployment⁺</span>
+res_pos = <span class="fn">asymmetric_causality_test</span>(
+    data=data_gdp_unemp,
+    component=<span class="st">'positive'</span>,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    bootstrap_sims=<span class="nu">1000</span>,
+    random_seed=RANDOM_SEED
+)
+
+<span class="cm"># Negative shocks: GDP Growth⁻ → Unemployment⁻</span>
+res_neg = <span class="fn">asymmetric_causality_test</span>(
+    data=data_gdp_unemp,
+    component=<span class="st">'negative'</span>,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    bootstrap_sims=<span class="nu">1000</span>,
+    random_seed=RANDOM_SEED
+)
+
+<span class="nb">print</span>(<span class="st">"Positive: Wald=</span>{:<span class="st">.4f</span>}<span class="st">, Reject(5%)=</span>{}<span class="st">"</span>.format(
+    res_pos[<span class="st">'test_statistic'</span>], res_pos[<span class="st">'reject_null'</span>][<span class="nu">0.05</span>]))
+<span class="nb">print</span>(<span class="st">"Negative: Wald=</span>{:<span class="st">.4f</span>}<span class="st">, Reject(5%)=</span>{}<span class="st">"</span>.format(
+    res_neg[<span class="st">'test_statistic'</span>], res_neg[<span class="st">'reject_null'</span>][<span class="nu">0.05</span>]))</code></pre>
+
+    <div class="callout callout-tip">
+      <strong>💡 Interpreting Asymmetry</strong>
+      If positive shocks are significant but negative shocks are not (or vice versa), the causal relationship is asymmetric — the direction of change matters.
+    </div>
+
+    <!-- Dynamic -->
+    <h2 id="dynamic">Dynamic Asymmetric Causality</h2>
+    <p>Test whether causality is time-varying using expanding (recursive) subsamples:</p>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="cm"># Dynamic: GDP Growth⁺ → Unemployment⁺</span>
+dyn_pos = <span class="fn">dynamic_asymmetric_causality_test</span>(
+    data=data_gdp_unemp,
+    component=<span class="st">'positive'</span>,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    subsample_method=<span class="st">'recursive'</span>,
+    bootstrap_sims=<span class="nu">1000</span>,
+    significance_levels=[<span class="nu">0.05</span>, <span class="nu">0.10</span>],
+    random_seed=RANDOM_SEED
+)
+
+<span class="cm"># Dynamic: GDP Growth⁻ → Unemployment⁻</span>
+dyn_neg = <span class="fn">dynamic_asymmetric_causality_test</span>(
+    data=data_gdp_unemp,
+    component=<span class="st">'negative'</span>,
+    maxlags=<span class="nu">8</span>,
+    integration_order=<span class="nu">1</span>,
+    subsample_method=<span class="st">'recursive'</span>,
+    bootstrap_sims=<span class="nu">1000</span>,
+    significance_levels=[<span class="nu">0.05</span>, <span class="nu">0.10</span>],
+    random_seed=RANDOM_SEED
+)
+
+<span class="cm"># Extract TVpCV ratios</span>
+tvpcv_pos = dyn_pos[<span class="st">'test_ratios'</span>][<span class="nu">0.05</span>]
+tvpcv_neg = dyn_neg[<span class="st">'test_ratios'</span>][<span class="nu">0.05</span>]
+
+<span class="nb">print</span>(<span class="st">f"Positive: </span>{<span class="nb">int</span>(np.sum(tvpcv_pos > <span class="nu">1</span>))}<span class="st">/</span>{<span class="nb">len</span>(tvpcv_pos)}<span class="st"> subsamples reject H₀"</span>)
+<span class="nb">print</span>(<span class="st">f"Negative: </span>{<span class="nb">int</span>(np.sum(tvpcv_neg > <span class="nu">1</span>))}<span class="st">/</span>{<span class="nb">len</span>(tvpcv_neg)}<span class="st"> subsamples reject H₀"</span>)</code></pre>
+
+    <!-- Interpreting Results -->
+    <h2 id="results">Interpreting the Results</h2>
+    <p>The key output of the dynamic test is the <strong>TVpCV</strong> (Test Value per Critical Value) ratio for each subsample:</p>
+
+    <table>
+      <thead><tr><th>TVpCV</th><th>Decision</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>&gt; 1</code></td><td>Reject H₀</td><td>Causality detected in this subsample.</td></tr>
+        <tr><td><code>≤ 1</code></td><td>Fail to reject H₀</td><td>No causality in this subsample.</td></tr>
+      </tbody>
+    </table>
+
+    <p>A high rejection rate across subsamples indicates a persistent causal relationship. A low or intermittent rejection rate suggests that the causal link is episodic or structurally unstable.</p>
+
+    <div class="callout callout-info">
+      <strong>ℹ Subsample Method</strong>
+      <code>'recursive'</code> starts with a minimum window (Phillips et al. 2015 formula) and expands by one observation each step. <code>'rolling'</code> uses a fixed-size sliding window.
+    </div>
+
+    <!-- Diagnostics -->
+    <h2 id="diagnostics">Running Diagnostics</h2>
+    <div class="code-header"><span>Python</span></div>
+    <pre><code><span class="cm"># Generate example residuals (in practice, extract from your VAR)</span>
+np.random.seed(<span class="nu">42</span>)
+residuals = np.random.randn(<span class="nu">100</span>, <span class="nu">2</span>)
+
+diagnostics = <span class="fn">run_all_diagnostics</span>(residuals, arch_lags=<span class="nu">1</span>)
+<span class="fn">print_diagnostic_results</span>(diagnostics)
+
+<span class="cm"># Access individual results</span>
+<span class="nb">print</span>(<span class="st">f"Normality p-value: </span>{diagnostics[<span class="st">'normality'</span>][<span class="st">'p_value'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"ARCH p-value:      </span>{diagnostics[<span class="st">'arch'</span>][<span class="st">'p_value'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)
+<span class="nb">print</span>(<span class="st">f"Autocorr p-value:  </span>{diagnostics[<span class="st">'autocorrelation'</span>][<span class="st">'p_value'</span>]:<span class="st">.4f</span>}<span class="st">"</span>)</code></pre>
+
+    <table>
+      <thead><tr><th>Test</th><th>H₀</th><th>Desirable outcome</th></tr></thead>
+      <tbody>
+        <tr><td>Doornik-Hansen</td><td>Residuals are multivariate normal</td><td>Fail to reject (p &gt; 0.05)</td></tr>
+        <tr><td>ARCH</td><td>No ARCH effects (constant variance)</td><td>Fail to reject (p &gt; 0.05)</td></tr>
+        <tr><td>Autocorrelation</td><td>No serial correlation</td><td>Fail to reject (p &gt; 0.05)</td></tr>
+      </tbody>
+    </table>
+
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://pypi.org/project/dasycaus/" target="_blank">PyPI</a>
+      <a href="https://github.com/merwanroudane/dasycaus" target="_blank">GitHub</a>
+      <a href="getting-started.html">Documentation</a>
+      <a href="methodology.html">Methodology</a>
+    </div>
+    <p>DASYCAUS v1.0.1 · Developed by <strong>Dr. Merwan Roudane</strong> · MIT License</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
